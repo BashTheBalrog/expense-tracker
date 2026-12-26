@@ -11,6 +11,8 @@ export default function Home() {
   const [expenses, setExpenses] = useState([]);
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState("");
+  const [insight, setInsight] = useState("");
+  const [loadingAI, setLoadingAI] = useState(false);
 
   useEffect(() => {
     fetchExpenses();
@@ -50,6 +52,20 @@ export default function Home() {
     await supabase.from("expenses").delete().eq("id", id);
     setExpenses(expenses.filter((item) => item.id !== id));
   }
+  async function getAIInsight() {
+  if (expenses.length === 0) return;
+  setLoadingAI(true);
+  setInsight("");
+
+  const res = await fetch("/api/insights", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ expenses }),
+  });
+  const data = await res.json();
+  setInsight(data.insight || data.error);
+  setLoadingAI(false);
+}
 
   const total = expenses.reduce((sum, item) => sum + Number(item.amount), 0);
 
@@ -62,6 +78,19 @@ export default function Home() {
           <p className="text-sm text-zinc-400">Total Spent</p>
           <p className="text-3xl font-bold text-rose-500">₹{total.toFixed(0)}</p>
         </div>
+        <button
+  onClick={getAIInsight}
+  disabled={loadingAI}
+  className="w-full p-3 rounded-lg bg-indigo-600 hover:bg-indigo-500 font-semibold cursor-pointer disabled:opacity-50"
+>
+  {loadingAI ? "Analyzing..." : "✨ Get AI Spending Insights"}
+</button>
+
+{insight && (
+  <div className="bg-zinc-900 p-4 rounded-xl border border-indigo-500/40 text-sm text-zinc-200 whitespace-pre-line">
+    {insight}
+  </div>
+)}
 
         <form onSubmit={addExpense} className="space-y-3">
           <input
