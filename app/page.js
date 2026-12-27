@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { createClient } from "@supabase/supabase-js";
 
 const supabase = createClient(
@@ -18,8 +18,9 @@ export default function Home() {
   const [amount, setAmount] = useState("");
   const [insight, setInsight] = useState("");
   const [loadingAI, setLoadingAI] = useState(false);
-  const [voiceMode, setVoiceMode] = useState("chipmunk");
-  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [voiceMode, setVoiceMode] = useState("tiktok");
+const [isSpeaking, setIsSpeaking] = useState(false);
+const audioRef = useRef(null);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setUser(data.user));
@@ -104,46 +105,35 @@ export default function Home() {
     setLoadingAI(false);
   }
 
-  function speakInsight() {
-  if (!insight || typeof window === "undefined") return;
-  window.speechSynthesis.cancel();
+  async function speakInsight() {
+  if (!insight) return;
+  stopSpeaking();
+  setIsSpeaking(true);
 
-  const utterance = new SpeechSynthesisUtterance(insight);
-  const voices = window.speechSynthesis.getVoices();
+  try {
+    const res = await fetch("/api/tts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: insight, mode: voiceMode }),
+    });
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const audio = new Audio(url);
+    audioRef.current = audio;
 
-  // Pick distinct voices available on your browser
-  const googleUKMale = voices.find((v) => v.name.includes("Google UK English Male"));
-  const googleUS = voices.find((v) => v.name.includes("Google US English"));
-  const david = voices.find((v) => v.name.includes("David"));
-  const zira = voices.find((v) => v.name.includes("Zira"));
-
-  if (voiceMode === "chipmunk") {
-    utterance.voice = zira || googleUS || voices[0];
-    utterance.pitch = 5.0;
-    utterance.rate = 1.6;
-  } else if (voiceMode === "villain") {
-    utterance.voice = googleUKMale || david || voices[0];
-    utterance.pitch = 0.1;
-    utterance.rate = 0.72;
-  } else if (voiceMode === "hyper") {
-    utterance.voice = googleUS || zira || voices[0];
-    utterance.pitch = 7.5;
-    utterance.rate = 2.1;
-  } else {
-    utterance.voice = voices[0];
-    utterance.pitch = 1.0;
-    utterance.rate = 1.0;
+    audio.onended = () => setIsSpeaking(false);
+    audio.onerror = () => setIsSpeaking(false);
+    audio.play();
+  } catch {
+    setIsSpeaking(false);
   }
-
-  utterance.onstart = () => setIsSpeaking(true);
-  utterance.onend = () => setIsSpeaking(false);
-  utterance.onerror = () => setIsSpeaking(false);
-
-  window.speechSynthesis.speak(utterance);
 }
 
 function stopSpeaking() {
-  window.speechSynthesis.cancel();
+  if (audioRef.current) {
+    audioRef.current.pause();
+    audioRef.current = null;
+  }
   setIsSpeaking(false);
 }
 
@@ -233,10 +223,10 @@ function stopSpeaking() {
         onChange={(e) => setVoiceMode(e.target.value)}
         className="bg-zinc-950 border border-zinc-800 rounded-lg px-2 py-1.5 text-xs text-zinc-200 outline-none"
       >
-        <option value="chipmunk">🐿️ Chipmunk</option>
-        <option value="villain">😈 Deep Villain</option>
-        <option value="hyper">⚡ 2x Panic</option>
-        <option value="normal">🗣️ Normal</option>
+        <option value="tiktok">📱 TikTok Narrator</option>
+<option value="gremlin">👹 Unhinged Gremlin</option>
+<option value="villain">😈 British Villain</option>
+<option value="aussie">🦘 Chaotic Aussie</option>
       </select>
 
       <button
