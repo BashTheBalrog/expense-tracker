@@ -109,17 +109,28 @@ export default function Home() {
   window.speechSynthesis.cancel();
 
   const utterance = new SpeechSynthesisUtterance(insight);
+  const voices = window.speechSynthesis.getVoices();
+
+  // Pick distinct voices available on your browser
+  const googleUKMale = voices.find((v) => v.name.includes("Google UK English Male"));
+  const googleUS = voices.find((v) => v.name.includes("Google US English"));
+  const david = voices.find((v) => v.name.includes("David"));
+  const zira = voices.find((v) => v.name.includes("Zira"));
 
   if (voiceMode === "chipmunk") {
-    utterance.pitch = 2.0;
-    utterance.rate = 1.35;
+    utterance.voice = zira || googleUS || voices[0];
+    utterance.pitch = 5.0;
+    utterance.rate = 1.6;
   } else if (voiceMode === "villain") {
-    utterance.pitch = 0.2;
-    utterance.rate = 0.8;
+    utterance.voice = googleUKMale || david || voices[0];
+    utterance.pitch = 0.1;
+    utterance.rate = 0.72;
   } else if (voiceMode === "hyper") {
-    utterance.pitch = 1.4;
-    utterance.rate = 1.8;
+    utterance.voice = googleUS || zira || voices[0];
+    utterance.pitch = 7.5;
+    utterance.rate = 2.1;
   } else {
+    utterance.voice = voices[0];
     utterance.pitch = 1.0;
     utterance.rate = 1.0;
   }
