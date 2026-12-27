@@ -18,6 +18,8 @@ export default function Home() {
   const [amount, setAmount] = useState("");
   const [insight, setInsight] = useState("");
   const [loadingAI, setLoadingAI] = useState(false);
+  const [voiceMode, setVoiceMode] = useState("chipmunk");
+  const [isSpeaking, setIsSpeaking] = useState(false);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setUser(data.user));
@@ -102,6 +104,38 @@ export default function Home() {
     setLoadingAI(false);
   }
 
+  function speakInsight() {
+  if (!insight || typeof window === "undefined") return;
+  window.speechSynthesis.cancel();
+
+  const utterance = new SpeechSynthesisUtterance(insight);
+
+  if (voiceMode === "chipmunk") {
+    utterance.pitch = 2.0;
+    utterance.rate = 1.35;
+  } else if (voiceMode === "villain") {
+    utterance.pitch = 0.2;
+    utterance.rate = 0.8;
+  } else if (voiceMode === "hyper") {
+    utterance.pitch = 1.4;
+    utterance.rate = 1.8;
+  } else {
+    utterance.pitch = 1.0;
+    utterance.rate = 1.0;
+  }
+
+  utterance.onstart = () => setIsSpeaking(true);
+  utterance.onend = () => setIsSpeaking(false);
+  utterance.onerror = () => setIsSpeaking(false);
+
+  window.speechSynthesis.speak(utterance);
+}
+
+function stopSpeaking() {
+  window.speechSynthesis.cancel();
+  setIsSpeaking(false);
+}
+
   // Show Login / Sign Up screen if not logged in
   if (!user) {
     return (
@@ -179,10 +213,30 @@ export default function Home() {
         </button>
 
         {insight && (
-          <div className="bg-zinc-900 p-4 rounded-xl border border-indigo-500/40 text-sm text-zinc-200 whitespace-pre-line">
-            {insight}
-          </div>
-        )}
+  <div className="bg-zinc-900 p-4 rounded-xl border border-indigo-500/40 space-y-3">
+    <p className="text-sm text-zinc-200 whitespace-pre-line">{insight}</p>
+
+    <div className="flex items-center gap-2 pt-2 border-t border-zinc-800">
+      <select
+        value={voiceMode}
+        onChange={(e) => setVoiceMode(e.target.value)}
+        className="bg-zinc-950 border border-zinc-800 rounded-lg px-2 py-1.5 text-xs text-zinc-200 outline-none"
+      >
+        <option value="chipmunk">🐿️ Chipmunk</option>
+        <option value="villain">😈 Deep Villain</option>
+        <option value="hyper">⚡ 2x Panic</option>
+        <option value="normal">🗣️ Normal</option>
+      </select>
+
+      <button
+        onClick={isSpeaking ? stopSpeaking : speakInsight}
+        className="flex-1 py-1.5 px-3 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold cursor-pointer"
+      >
+        {isSpeaking ? "⏹️ Stop" : "🔊 Read Roast Aloud"}
+      </button>
+    </div>
+  </div>
+)}
 
         <form onSubmit={addExpense} className="space-y-3">
           <input
